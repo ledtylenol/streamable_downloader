@@ -21,12 +21,13 @@ struct StreamableFile {
 }
 #[tokio::main]
 async fn main() -> Result<()> {
+    let file_name = env::args().nth(1).unwrap_or("links.txt".into());
     let pool_count = env::args()
-        .nth(1)
-        .expect("pool count not found")
+        .nth(2)
+        .unwrap_or("10".into())
         .parse::<usize>()
         .unwrap_or(10);
-    let video_links = fs::read_to_string("links.txt")?
+    let video_links = fs::read_to_string(file_name)?
         .lines()
         .map(|line| line.to_owned())
         .collect::<Vec<_>>();
