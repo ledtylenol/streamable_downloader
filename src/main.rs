@@ -40,7 +40,7 @@ async fn main() -> Result<()> {
         for task in &mut tasks.iter_mut().progress() {
             let res = task.await;
             if res.is_err() {
-                println!("fuck off");
+                eprintln!("Something went wrong: {}", res.unwrap_err());
             }
         }
         tasks.clear();
@@ -58,7 +58,10 @@ async fn download_file(url: String) -> Result<()> {
         let video_info: StreamableVideo = response.json().await?;
 
         let mp4_url = video_info.files.mp4.url;
-        let title = video_info.title;
+        let title = match video_info.title.rsplit_once('.') {
+            Some((left, _)) => format!("{}.mp4", left),
+            None => format!("{}.mp4", video_info.title),
+        };
 
         let video_content = reqwest::get(&mp4_url).await?.bytes().await?;
 
