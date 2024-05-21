@@ -1,7 +1,6 @@
-use std::{env, fs};
+use std::{env, fs, io::ErrorKind};
 
 use anyhow::Result;
-use indicatif::ProgressIterator;
 use serde::Deserialize;
 use tokio::{fs::File, io::AsyncWriteExt};
 #[derive(Deserialize)]
@@ -28,21 +27,26 @@ async fn main() -> Result<()> {
         .parse::<usize>()
         .unwrap_or(10);
     let folder = env::args().nth(3).unwrap_or("videos".into());
-    fs::create_dir(&folder)?;
+    if let Err(e) = fs::create_dir(&folder) {
+        if e.kind() != ErrorKind::AlreadyExists {
+            return Err(e.into());
+        }
+    };
     let video_links = fs::read_to_string(file_name)?
         .lines()
         .map(|line| line.to_owned())
         .collect::<Vec<_>>();
     let mut tasks = vec![];
-    for links in video_links.chunks(pool_count).progress() {
+    for links in video_links.chunks(pool_count) {
         for link in links {
             let task = tokio::spawn(download_file(link.clone(), folder.clone()));
             tasks.push(task);
         }
-        for task in &mut tasks.iter_mut().progress() {
+        for (i, task) in &mut tasks.iter_mut().enumerate() {
             let res = task.await;
-            if res.is_err() {
-                eprintln!("Something went wrong: {}", res.unwrap_err());
+            match &res {
+                Err(e) => eprintln!("Something went wrong: {}", e),
+                Ok(_) => println!("{i}"),
             }
         }
         tasks.clear();
