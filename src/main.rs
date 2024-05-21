@@ -59,7 +59,7 @@ async fn download_file(url: String) -> Result<()> {
 
         let mp4_url = video_info.files.mp4.url;
         let title = match video_info.title.rsplit_once('.') {
-            Some((left, _)) => format!("{}.mp4", left),
+            Some((left, right)) => format!("{}{}.mp4", left, right),
             None => format!("{}.mp4", video_info.title),
         };
 
