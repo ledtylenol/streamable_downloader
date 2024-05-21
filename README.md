@@ -6,3 +6,5 @@ oh well
 
 pretty simple to use, you open it like any other terminal app, 
 give it the relative path to the file and optionally the number of parallel threads to use
+
+(unfortunately streamable does not seem to provide any API for automatically getting all videos from a specific user so you have to paste them in manually anyway)

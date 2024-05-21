@@ -27,6 +27,8 @@ async fn main() -> Result<()> {
         .unwrap_or("10".into())
         .parse::<usize>()
         .unwrap_or(10);
+    let folder = env::args().nth(3).unwrap_or("videos".into());
+    fs::create_dir(&folder)?;
     let video_links = fs::read_to_string(file_name)?
         .lines()
         .map(|line| line.to_owned())
@@ -34,7 +36,7 @@ async fn main() -> Result<()> {
     let mut tasks = vec![];
     for links in video_links.chunks(pool_count).progress() {
         for link in links {
-            let task = tokio::spawn(download_file(link.clone()));
+            let task = tokio::spawn(download_file(link.clone(), folder.clone()));
             tasks.push(task);
         }
         for task in &mut tasks.iter_mut().progress() {
@@ -48,7 +50,7 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-async fn download_file(url: String) -> Result<()> {
+async fn download_file(url: String, folder: String) -> Result<()> {
     let shortcode = url.split('/').last().unwrap();
     let api_url = format!("https://api.streamable.com/videos/{}", shortcode);
 
@@ -59,8 +61,8 @@ async fn download_file(url: String) -> Result<()> {
 
         let mp4_url = video_info.files.mp4.url;
         let title = match video_info.title.rsplit_once('.') {
-            Some((left, right)) => format!("{}{}.mp4", left, right),
-            None => format!("{}.mp4", video_info.title),
+            Some((left, right)) => format!("./{}/{}{}.mp4", folder, left, right),
+            None => format!("./{}/{}.mp4", folder, video_info.title),
         };
 
         let video_content = reqwest::get(&mp4_url).await?.bytes().await?;
